@@ -1,6 +1,6 @@
 # ============================================================
 # lig4_main_jogarpeca.asm
-# Lig4 8x8 - main + jogarPeca (+ funcoes provisorias)
+# Lig4 8x8 - main + jogarPeca + verificarVitoria + verificarEmpate
 #
 # Usa SOMENTE as 16 instrucoes do processador do Logisim:
 # add, sub, mul, div, and, or, sll, srl, jr, syscall,
@@ -146,74 +146,238 @@ lerLED:
     jr   $ra
 
 # ------------------------------------------------------------
-# verificarVitoria + verificarEmpate provisoria
-# Substituir o que for provisorio pelas versoes reais do grupo.
+# verificarVitoria + verificarEmpate
 # ------------------------------------------------------------
 
 verificarVitoria:
-    la $t2, tabuleiro
-    li $t3, 7
+    add $t2, $s7, $zero # base do tabuleiro
+    addi $t3, $zero, 8 # linhas e colunas
+    addi $t6, $zero, 5 # limite exclusivo para iniciar uma sequência de 4
+    beq $a0, $zero, return_sem_vitoria
 
     # verifica horizontais
-    li $t0, 0 # i = 0
+    addi $t0, $zero, 0 # i = 0
 
     for_horizontal_i:
-        bge $t0, 6, fim_for_horizontal_i
+        beq $t0, $t3, fim_for_horizontal_i
 
-	li $t1, 0 # j = 0
+        addi $t1, $zero, 0 # j = 0
 
         for_horizontal_j:
-            bgt $t1, 3, fim_for_horizontal_j
+            beq $t1, $t6, fim_for_horizontal_j
 
             # endereço de tabuleiro
             mul $t4, $t0, $t3
             add $t4, $t4, $t1
+            sll $t4, $t4, 2 # 4 bytes por casa
             add $t4, $t4, $t2
 
-            # if
-            lbu $t5, 0($t4)
-            bne $t5, $a0, incremento_horizontal_j
+            # if: cada passo avança uma coluna à direita
+            lw $t5, 0($t4)
+            beq $t5, $a0, peca_2_horizontal
+            j incremento_horizontal_j
 
-            lbu $t5, 1($t4)
-            bne $t5, $a0, incremento_horizontal_j
+            peca_2_horizontal:
+                lw $t5, 4($t4)
+                beq $t5, $a0, peca_3_horizontal
+                j incremento_horizontal_j
 
-            lbu $t5, 2($t4)
-            bne $t5, $a0, incremento_horizontal_j
+            peca_3_horizontal:
+                lw $t5, 8($t4)
+                beq $t5, $a0, peca_4_horizontal
+                j incremento_horizontal_j
 
-            lbu $t5, 3($t4)
-            bne $t5, $a0, incremento_horizontal_j
-
-            j return_vitoria
+            peca_4_horizontal:
+                lw $t5, 12($t4)
+                beq $t5, $a0, return_vitoria
 
             incremento_horizontal_j:
                 addi $t1, $t1, 1 # j++
                 j for_horizontal_j
 
-            fim_for_horizontal_j:
+        fim_for_horizontal_j:
             addi $t0, $t0, 1 # i++
             j for_horizontal_i
 
     fim_for_horizontal_i:
 
-    # return 0
-    li $v0, 0
-    jr $ra
+    # verifica verticais
+    addi $t0, $zero, 0 # i = 0
 
-    #return 1
+    for_vertical_i:
+        beq $t0, $t6, fim_for_vertical_i
+
+        addi $t1, $zero, 0 # j = 0
+
+        for_vertical_j:
+            beq $t1, $t3, fim_for_vertical_j
+
+            # endereço de tabuleiro
+            mul $t4, $t0, $t3
+            add $t4, $t4, $t1
+            sll $t4, $t4, 2 # 4 bytes por casa
+            add $t4, $t4, $t2
+
+            # if: cada passo avança uma linha abaixo
+            lw $t5, 0($t4)
+            beq $t5, $a0, peca_2_vertical
+            j incremento_vertical_j
+
+            peca_2_vertical:
+                lw $t5, 32($t4)
+                beq $t5, $a0, peca_3_vertical
+                j incremento_vertical_j
+
+            peca_3_vertical:
+                lw $t5, 64($t4)
+                beq $t5, $a0, peca_4_vertical
+                j incremento_vertical_j
+
+            peca_4_vertical:
+                lw $t5, 96($t4)
+                beq $t5, $a0, return_vitoria
+
+            incremento_vertical_j:
+                addi $t1, $t1, 1 # j++
+                j for_vertical_j
+
+        fim_for_vertical_j:
+            addi $t0, $t0, 1 # i++
+            j for_vertical_i
+
+    fim_for_vertical_i:
+
+    # verifica diagonais principais
+    addi $t0, $zero, 0 # i = 0
+
+    for_diagonal_principal_i:
+        beq $t0, $t6, fim_for_diagonal_principal_i
+
+        addi $t1, $zero, 0 # j = 0
+
+        for_diagonal_principal_j:
+            beq $t1, $t6, fim_for_diagonal_principal_j
+
+            # endereço de tabuleiro
+            mul $t4, $t0, $t3
+            add $t4, $t4, $t1
+            sll $t4, $t4, 2 # 4 bytes por casa
+            add $t4, $t4, $t2
+
+            # if: cada passo avança uma linha abaixo e uma coluna à direita
+            lw $t5, 0($t4)
+            beq $t5, $a0, peca_2_diagonal_principal
+            j incremento_diagonal_principal_j
+
+            peca_2_diagonal_principal:
+                lw $t5, 36($t4)
+                beq $t5, $a0, peca_3_diagonal_principal
+                j incremento_diagonal_principal_j
+
+            peca_3_diagonal_principal:
+                lw $t5, 72($t4)
+                beq $t5, $a0, peca_4_diagonal_principal
+                j incremento_diagonal_principal_j
+
+            peca_4_diagonal_principal:
+                lw $t5, 108($t4)
+                beq $t5, $a0, return_vitoria
+
+            incremento_diagonal_principal_j:
+                addi $t1, $t1, 1 # j++
+                j for_diagonal_principal_j
+
+        fim_for_diagonal_principal_j:
+            addi $t0, $t0, 1 # i++
+            j for_diagonal_principal_i
+
+    fim_for_diagonal_principal_i:
+
+    # verifica diagonais secundárias
+    addi $t0, $zero, 3 # i = 3
+
+    for_diagonal_secundaria_i:
+        beq $t0, $t3, fim_for_diagonal_secundaria_i
+
+        addi $t1, $zero, 0 # j = 0
+
+        for_diagonal_secundaria_j:
+            beq $t1, $t6, fim_for_diagonal_secundaria_j
+
+            # endereço de tabuleiro
+            mul $t4, $t0, $t3
+            add $t4, $t4, $t1
+            sll $t4, $t4, 2 # 4 bytes por casa
+            add $t4, $t4, $t2
+
+            # if: cada passo avança uma linha acima e uma coluna à direita
+            lw $t5, 0($t4)
+            beq $t5, $a0, peca_2_diagonal_secundaria
+            j incremento_diagonal_secundaria_j
+
+            peca_2_diagonal_secundaria:
+                lw $t5, -28($t4)
+                beq $t5, $a0, peca_3_diagonal_secundaria
+                j incremento_diagonal_secundaria_j
+
+            peca_3_diagonal_secundaria:
+                lw $t5, -56($t4)
+                beq $t5, $a0, peca_4_diagonal_secundaria
+                j incremento_diagonal_secundaria_j
+
+            peca_4_diagonal_secundaria:
+                lw $t5, -84($t4)
+                beq $t5, $a0, return_vitoria
+
+            incremento_diagonal_secundaria_j:
+                addi $t1, $t1, 1 # j++
+                j for_diagonal_secundaria_j
+
+        fim_for_diagonal_secundaria_j:
+            addi $t0, $t0, 1 # i++
+            j for_diagonal_secundaria_i
+
+    fim_for_diagonal_secundaria_i:
+
+    # return 0
+    return_sem_vitoria:
+        addi $v0, $zero, 0
+        jr $ra
+
+    # return 1
     return_vitoria:
-        li $v0, 1
+        addi $v0, $zero, 1
         jr $ra
 # >>> FIM: codigo do colega <<<
 
 verificarEmpate:                  # -> $v0 = 1 se tabuleiro cheio
-    add  $v0, $zero, $zero        # provisorio: nunca empata
-    jr   $ra
+    addi $t1, $zero, 0 # j = 0
+    addi $t3, $zero, 8 # colunas
+
+    for_empate_j:
+        beq $t1, $t3, fim_for_empate_j
+
+        # endereço de tabuleiro[0][j]
+        sll $t4, $t1, 2
+        add $t4, $t4, $s7
+        lw $t5, 0($t4)
+        beq $t5, $zero, return_sem_empate
+
+        addi $t1, $t1, 1 # j++
+        j for_empate_j
+
+    fim_for_empate_j:
+        addi $v0, $zero, 1
+        jr $ra
+
+    return_sem_empate:
+        addi $v0, $zero, 0
+        jr $ra
 
 # ------------------------------------------------------------
-# DADOS (necessarios para o codigo do colega assemblar no Mars)
+# DADOS
 # display: reserva os 256 bytes do Bitmap Display (base 0x10010000)
-# tabuleiro: vetor que o codigo do colega le com "la $t2, tabuleiro"
 # ------------------------------------------------------------
 .data
+tabuleiro:
 display:   .space 256
-tabuleiro: .space 64
