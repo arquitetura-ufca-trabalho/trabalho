@@ -2,6 +2,8 @@
 
 Implementação em assembly MIPS do jogo Lig4 em um tabuleiro 8x8.
 
+Link dos arquivos no Drive: https://drive.google.com/drive/folders/1GqVMGvI9v4SVsc95EAf7kKbmXkqha5-2?usp=sharing
+
 ## Descrição
 
 O programa permite alternar entre dois jogadores:
