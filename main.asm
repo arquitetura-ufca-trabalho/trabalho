@@ -1,14 +1,9 @@
 # ============================================================
-# lig4_main_jogarpeca.asm
-# Lig4 8x8 - main + jogarPeca + verificarVitoria + verificarEmpate
+# Lig4 8x8
 #
-# Usa SOMENTE as 16 instrucoes do processador do Logisim:
+# 16 instrucoes do processador do Logisim:
 # add, sub, mul, div, and, or, sll, srl, jr, syscall,
 # addi, lw, sw, beq, j, jal
-#
-# Configuracao do Mars (Tools -> Bitmap Display):
-#   Unit Width/Height = 32, Display Width/Height = 256,
-#   Base address = 0x10010000 (static data) -> Connect to MIPS
 #
 # CONVENCAO DE REGISTRADORES
 #   $a0,$a1 = argumentos   $v0 = retorno   $ra = retorno do jal
@@ -25,10 +20,6 @@
 # ============================================================
 
 .text
-
-# ------------------------------------------------------------
-# main
-# ------------------------------------------------------------
 main:
     # base do display: 0x10010000 (sem lui: 0x1001 << 16)
     addi $s7, $zero, 0x1001
@@ -47,7 +38,7 @@ loop:
     addi $t0, $zero, 1
     beq  $v0, $t0, fim_empate
 
-    # cor do jogador atual: turno 0 = azul, turno 1 = vermelho
+    # turno 0 = azul, turno 1 = vermelho
     beq  $s0, $zero, cor_azul
     add  $s3, $zero, $s2
     j    le_coluna
@@ -55,20 +46,17 @@ cor_azul:
     add  $s3, $zero, $s1
 
 le_coluna:
-    # scanf("%d", &coluna)  ->  syscall 5 (le inteiro, resultado em $v0)
     addi $v0, $zero, 5
     syscall
     add  $s4, $zero, $v0
-
-    # if (coluna < 0) -> invalida
-    srl  $t0, $s4, 31             # 1 se coluna for negativa
+    srl  $t0, $s4, 31       
     beq  $t0, $zero, testa_max
-    j    loop                     # negativa: volta sem trocar o turno
+    j    loop               
 testa_max:
     # if (coluna >= 8) -> invalida
-    addi $t1, $s4, -8             # coluna - 8
-    srl  $t1, $t1, 31             # 1 se coluna < 8 (valida)
-    beq  $t1, $zero, loop         # coluna >= 8: volta sem trocar o turno
+    addi $t1, $s4, -8          
+    srl  $t1, $t1, 31           
+    beq  $t1, $zero, loop     
 
     # if (jogarPeca(coluna, cor))
     add  $a0, $zero, $s4
@@ -88,12 +76,9 @@ testa_max:
     j    loop
 
 fim_vitoria:
-    # TODO (grupo): o circuito nao imprime texto. Se quiserem, sinalizem
-    # a vitoria no display. Por enquanto o tabuleiro final fica visivel.
     j    fim
 
 fim_empate:
-    # TODO (grupo): idem para o empate.
     j    fim
 
 fim:
@@ -102,10 +87,7 @@ fim:
 
 # ------------------------------------------------------------
 # jogarPeca
-#   entrada: $a0 = coluna, $a1 = cor
-#   saida:   $v0 = 1 (jogou) ou 0 (coluna cheia)
-# Percorre a coluna de baixo (linha 7) para cima (linha 0) e
-# grava a cor no primeiro LED vazio (valor 0).
+# entrada: $a0 = coluna, $a1 = cor
 # ------------------------------------------------------------
 jogarPeca:
     addi $t0, $zero, 7            # i = 7 (fundo)
@@ -133,9 +115,8 @@ jp_cheia:
     jr   $ra
 
 # ------------------------------------------------------------
-# lerLED (auxiliar compartilhada com as verificacoes)
-#   entrada: $a0 = linha, $a1 = coluna
-#   saida:   $v0 = cor do LED
+# lerLED
+# entrada: $a0 = linha, $a1 = coluna
 # ------------------------------------------------------------
 lerLED:
     sll  $t0, $a0, 3
@@ -144,10 +125,6 @@ lerLED:
     add  $t0, $t0, $s7
     lw   $v0, 0($t0)
     jr   $ra
-
-# ------------------------------------------------------------
-# verificarVitoria + verificarEmpate
-# ------------------------------------------------------------
 
 verificarVitoria:
     add $t2, $s7, $zero # base do tabuleiro
@@ -218,7 +195,7 @@ verificarVitoria:
             sll $t4, $t4, 2 # 4 bytes por casa
             add $t4, $t4, $t2
 
-            # if: cada passo avança uma linha abaixo
+            # cada passo avança uma linha abaixo
             lw $t5, 0($t4)
             beq $t5, $a0, peca_2_vertical
             j incremento_vertical_j
@@ -261,7 +238,7 @@ verificarVitoria:
             # endereço de tabuleiro
             mul $t4, $t0, $t3
             add $t4, $t4, $t1
-            sll $t4, $t4, 2 # 4 bytes por casa
+            sll $t4, $t4, 2
             add $t4, $t4, $t2
 
             # if: cada passo avança uma linha abaixo e uma coluna à direita
@@ -348,9 +325,8 @@ verificarVitoria:
     return_vitoria:
         addi $v0, $zero, 1
         jr $ra
-# >>> FIM: codigo do colega <<<
 
-verificarEmpate:                  # -> $v0 = 1 se tabuleiro cheio
+verificarEmpate:                
     addi $t1, $zero, 0 # j = 0
     addi $t3, $zero, 8 # colunas
 
